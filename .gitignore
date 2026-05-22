@@ -1,0 +1,12 @@
+# Settings backups created by install.ps1 / uninstall.ps1
+*.bak.*
+
+# Local test scratch
+flash-test-*/
+
+# Editor / OS cruft
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store

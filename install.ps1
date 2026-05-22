@@ -65,7 +65,6 @@ function New-HookEntry($hookPath, $eventArg) {
 $eventMap = @{
     'UserPromptSubmit' = 'PromptSubmit'
     'Stop'             = 'Stop'
-    'Notification'     = 'Notification'
 }
 
 $marker = 'claude-flash-hook.ps1'

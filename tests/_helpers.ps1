@@ -32,10 +32,7 @@ function Invoke-Hook {
         [string]$Event,
         [string]$SessionId,
         [long]$Now,
-        [long]$ExpectedTimestamp = 0,
-        [int]$WaiterDelayMs = 0,
-        [switch]$FlashSync,
-        [switch]$NoSpawn
+        [switch]$FlashSync
     )
     $argList = @(
         '-NoProfile','-ExecutionPolicy','Bypass','-File', $script:HookScript,
@@ -45,10 +42,7 @@ function Invoke-Hook {
         '-SessionId', $SessionId,
         '-Now', $Now
     )
-    if ($ExpectedTimestamp -gt 0) { $argList += @('-ExpectedTimestamp', $ExpectedTimestamp) }
-    if ($WaiterDelayMs -gt 0)     { $argList += @('-WaiterDelayMs', $WaiterDelayMs) }
-    if ($FlashSync)               { $argList += '-FlashSync' }
-    if ($NoSpawn)                 { $argList += '-NoSpawn' }
+    if ($FlashSync) { $argList += '-FlashSync' }
     & powershell @argList
 }
 

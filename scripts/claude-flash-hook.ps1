@@ -1,19 +1,15 @@
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet('PromptSubmit','Stop','Notification','NotificationWaiter','NotificationCheck')]
+    [ValidateSet('PromptSubmit','Stop')]
     [string]$Event,
     [string]$StateDir,
     [string]$FlashCommand,
     [long]$Now = 0,
     [string]$SessionId,
-    [long]$ExpectedTimestamp = 0,
-    [int]$WaiterDelayMs = 0,
-    [switch]$FlashSync,
-    [switch]$NoSpawn
+    [switch]$FlashSync
 )
 
 $LongTaskThresholdMs = 120000
-$IdleNotifDelayMs    = 60000
 
 if (-not $StateDir) { $StateDir = $env:CLAUDE_FLASH_STATE_DIR }
 if (-not $StateDir) { $StateDir = Join-Path $env:USERPROFILE '.claude\state\flash' }
@@ -36,8 +32,7 @@ if (-not $SessionId) {
 }
 if (-not $SessionId) { $SessionId = 'unknown' }
 
-$promptStartFile  = Join-Path $StateDir "prompt-start.$SessionId"
-$notifPendingFile = Join-Path $StateDir "notif-pending.$SessionId"
+$promptStartFile = Join-Path $StateDir "prompt-start.$SessionId"
 
 function Invoke-Flash {
     if ($FlashSync) {
@@ -56,17 +51,9 @@ function Read-Timestamp($file) {
     return [long]$raw
 }
 
-function Test-NotificationStillPending {
-    param([string]$File, [long]$ExpectedTs)
-    $current = Read-Timestamp $File
-    if ($null -eq $current) { return $false }
-    return ($current -eq $ExpectedTs)
-}
-
 switch ($Event) {
     'PromptSubmit' {
         Set-Content -Path $promptStartFile -Value $Now -NoNewline -Encoding ascii
-        if (Test-Path $notifPendingFile) { Remove-Item $notifPendingFile -Force }
     }
 
     'Stop' {
@@ -75,37 +62,6 @@ switch ($Event) {
             $elapsed = $Now - $start
             if ($elapsed -ge $LongTaskThresholdMs) { Invoke-Flash }
             Remove-Item $promptStartFile -Force -ErrorAction SilentlyContinue
-        }
-    }
-
-    'Notification' {
-        Set-Content -Path $notifPendingFile -Value $Now -NoNewline -Encoding ascii
-        if (-not $NoSpawn) {
-            $self = $MyInvocation.MyCommand.Path
-            Start-Process -WindowStyle Hidden -FilePath 'powershell' -ArgumentList @(
-                '-NoProfile','-ExecutionPolicy','Bypass','-File',$self,
-                '-Event','NotificationWaiter',
-                '-StateDir',$StateDir,
-                '-FlashCommand',$FlashCommand,
-                '-SessionId',$SessionId,
-                '-ExpectedTimestamp',$Now,
-                '-WaiterDelayMs',$IdleNotifDelayMs
-            )
-        }
-    }
-
-    'NotificationWaiter' {
-        if ($WaiterDelayMs -gt 0) { Start-Sleep -Milliseconds $WaiterDelayMs }
-        if (Test-NotificationStillPending -File $notifPendingFile -ExpectedTs $ExpectedTimestamp) {
-            Invoke-Flash
-            Remove-Item $notifPendingFile -Force -ErrorAction SilentlyContinue
-        }
-    }
-
-    'NotificationCheck' {
-        if (Test-NotificationStillPending -File $notifPendingFile -ExpectedTs $ExpectedTimestamp) {
-            Invoke-Flash
-            Remove-Item $notifPendingFile -Force -ErrorAction SilentlyContinue
         }
     }
 }

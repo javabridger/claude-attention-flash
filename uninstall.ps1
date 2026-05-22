@@ -21,6 +21,8 @@ if (Test-Path $settingsPath) {
             $hooks = $settings.hooks
             $marker = 'claude-flash-hook.ps1'
             $changed = $false
+            # 'Notification' kept here so old installs (pre-removal of the idle-attention feature)
+            # still get cleaned out of settings.json on uninstall.
             foreach ($evt in 'UserPromptSubmit','Stop','Notification') {
                 if ($hooks.PSObject.Properties[$evt]) {
                     $existing = @($hooks.$evt)
